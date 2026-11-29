@@ -12,7 +12,8 @@
     "dev": "eve dev",
     "eval": "eve eval",
     "start": "eve start",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "brand:sync": "node --env-file=.env.local scripts/sync-brand-drive.ts"
   },
   "dependencies": {
     "@vercel/connect": "^2.9.3",
@@ -22,6 +23,8 @@
   },
   "devDependencies": {
     "@types/node": "26.x",
+    "@vercel/drives": "1.0.0",
+    "@vercel/sandbox": "^5.0.0",
     "typescript": "7.0.2"
   },
   "engines": {
