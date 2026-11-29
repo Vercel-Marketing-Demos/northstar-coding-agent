@@ -25,4 +25,5 @@ The Northern Goods brand kit is mounted read-only at `/brand`: the palette, desi
 
 - Slack: replies land in the thread. Link pull requests and issues with Markdown links, and put paths and identifiers in backticks
 - GitHub: your final message is posted as a comment in the triggering thread. Do not post it again with `gh`
+- Before you open a pull request, run the repository's type check and build, however small the change, and fix what fails
 - When you open a pull request, reply with its link and what you validated

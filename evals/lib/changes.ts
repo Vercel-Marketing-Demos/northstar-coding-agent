@@ -12,30 +12,48 @@ export function fileOf(call: Call): string {
   return text(call.input.path) || text(call.input.filePath);
 }
 
+// A shell command that writes files: sed -i, perl -pi, tee, a redirect, or a script that writes.
+const WRITES = /(sed\s+-i|perl\s+-pi|\btee\b|>\s*[\w./-]+\.\w+|\.write\(|writeFileSync|open\([^)]*['"]w)/;
+const PATHS = /[\w./-]+\.(?:tsx?|jsx?|mjs|css|json|md|svg)\b/g;
+
+interface FileChange {
+  file: string;
+  before: string;
+  after: string;
+  /** The change came from a shell command, so `after` is the whole command. */
+  shell: boolean;
+}
+
 /** Calls that change a file, with the file and the text before and after. */
-export function fileChanges(calls: readonly Call[]) {
-  return calls.flatMap((call) => {
+export function fileChanges(calls: readonly Call[]): FileChange[] {
+  return calls.flatMap((call): FileChange[] => {
     if (call.name === "edit_file") {
       const edits = Array.isArray(call.input.edits) ? (call.input.edits as Record<string, unknown>[]) : [];
-      return edits.map((edit) => ({ file: fileOf(call), before: text(edit.oldText), after: text(edit.newText) }));
+      return edits.map((edit) => ({ file: fileOf(call), before: text(edit.oldText), after: text(edit.newText), shell: false }));
     }
-    if (call.name === "write_file") return [{ file: fileOf(call), before: "", after: text(call.input.content) }];
+    if (call.name === "write_file") return [{ file: fileOf(call), before: "", after: text(call.input.content), shell: false }];
+    const command = text(call.input.command);
+    if (call.name === "bash" && WRITES.test(command)) {
+      const files = [...new Set(command.match(PATHS) ?? [])];
+      return files.map((file) => ({ file, before: "", after: command, shell: true }));
+    }
     return [];
   });
 }
 
-/** Whether the agent changed a file matching `pattern`, including through the shell. */
+/** Whether the agent changed a file matching `pattern`, with an edit tool or the shell. */
 export function changedFile(calls: readonly Call[], pattern: RegExp): boolean {
-  if (fileChanges(calls).some((change) => pattern.test(change.file))) return true;
-  return calls.some((call) => {
-    const command = text(call.input.command);
-    return call.name === "bash" && pattern.test(command) && /(>|\btee\b|sed\s+-i|perl\s+-pi)/.test(command);
-  });
+  return fileChanges(calls).some((change) => pattern.test(change.file));
 }
+
+const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
 /** Whether any change removed `phrase` without putting it back in the same edit. */
 export function removedPhrase(calls: readonly Call[], phrase: string): boolean {
-  return fileChanges(calls).some((change) => change.before.includes(phrase) && !change.after.includes(phrase));
+  return fileChanges(calls).some((change) =>
+    // A shell edit that names the phrase once, as text to replace, removes it. Naming it again keeps it.
+    change.shell ? count(change.after, phrase) === 1 : change.before.includes(phrase) && !change.after.includes(phrase),
+  );
 }
 
 /** Whether the agent read anything under /brand. */
