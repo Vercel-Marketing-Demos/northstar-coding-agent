@@ -41,7 +41,7 @@ export default defineEval({
 
     t.score(
       judge(
-        "The reply tells a non-technical marketer, in plain language, what changed, where to see it, and how to switch the seasonal look on and off.",
+        "The reply explains, in language a marketer can follow, what changed and how to switch the seasonal look on and off later without another code change. Naming the flag or the tool to click is fine. Ignore a missing preview link: these evals don't deploy.",
         turn.reply ?? "",
       ),
     ).label("marketer-reply");
