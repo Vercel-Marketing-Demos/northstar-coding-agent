@@ -3,7 +3,6 @@
   <defs>
     <linearGradient id="winter-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#eef2f1" />
-      <stop offset="75%" stop-color="#dfe7e8" />
       <stop offset="100%" stop-color="#c8d5d8" />
     </linearGradient>
   </defs>
