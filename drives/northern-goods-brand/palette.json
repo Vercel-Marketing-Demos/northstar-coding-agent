@@ -1,0 +1,17 @@
+{
+  "core": {
+    "forest": "#263022",
+    "pine": "#3f4a2e",
+    "moss": "#6b7a4b",
+    "sage": "#c4cab7",
+    "sand": "#f3ebdf",
+    "clay": "#b8673a"
+  },
+  "winter": {
+    "berry": "#9b3b33",
+    "frost": "#eef2f1",
+    "ice": "#c8d5d8",
+    "candlelight": "#e9b85c"
+  },
+  "never": ["#ff0000", "#c41e3a", "#00a650"]
+}
