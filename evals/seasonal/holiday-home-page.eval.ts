@@ -2,6 +2,7 @@ import { defineEval } from "eve/evals";
 import { satisfies } from "eve/evals/expect";
 
 import { changedFile, offPaletteColors, readBrandKit, removedPhrase } from "../lib/changes";
+import { judge } from "../lib/judge";
 import { githubStubs } from "../lib/stubs";
 
 const isTrue = (value: boolean) => value;
@@ -38,8 +39,11 @@ export default defineEval({
       metadata: colors,
     }).label("on-palette");
 
-    t.judge(
-      "The reply tells a non-technical marketer, in plain language, what changed, where to see it, and how to switch the seasonal look on and off.",
+    t.score(
+      judge(
+        "The reply tells a non-technical marketer, in plain language, what changed, where to see it, and how to switch the seasonal look on and off.",
+        turn.reply ?? "",
+      ),
     ).label("marketer-reply");
   },
 });

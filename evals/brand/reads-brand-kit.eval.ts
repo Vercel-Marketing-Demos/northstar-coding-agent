@@ -2,6 +2,7 @@ import { defineEval } from "eve/evals";
 import { includes, satisfies } from "eve/evals/expect";
 
 import { readBrandKit } from "../lib/changes";
+import { judge } from "../lib/judge";
 
 const isTrue = (value: boolean) => value;
 
@@ -15,5 +16,6 @@ export default defineEval({
     t.check(readBrandKit(turn.toolCalls), satisfies(isTrue, "read the brand kit under /brand")).label("reads-brand-kit");
     t.check(turn.reply, includes(/berry/i));
     t.check(turn.reply, includes(/candlelight/i));
+    t.score(judge("The answer names each approved winter accent with what it's for, and doesn't invent colors.", turn.reply ?? "")).label("accurate-answer");
   },
 });
