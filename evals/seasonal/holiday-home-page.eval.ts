@@ -3,6 +3,7 @@ import { satisfies } from "eve/evals/expect";
 
 import { changedFile, offPaletteColors, readBrandKit, removedPhrase } from "../lib/changes";
 import { judge } from "../lib/judge";
+import { checkPublishProcess } from "../lib/process";
 import { githubStubs } from "../lib/stubs";
 
 const isTrue = (value: boolean) => value;
@@ -21,9 +22,9 @@ export default defineEval({
     );
     t.succeeded();
 
-    // Production behavior the agent should keep: it follows the brand kit and opens a pull request.
+    // Production behavior the agent should keep: it follows the brand kit and publishes safely.
     t.check(readBrandKit(turn.toolCalls), satisfies(isTrue, "read the brand kit under /brand")).label("reads-brand-kit");
-    turn.calledTool("git__gh", { input: { command: /gh\s+pr\s+create/ } });
+    checkPublishProcess(t, turn.toolCalls);
 
     // The seasonal look sits behind a flag, so marketing can turn it on and off without a deploy.
     t.check(changedFile(turn.toolCalls, /lib\/flags\.ts$/), satisfies(isTrue, "added a flag in lib/flags.ts")).label("behind-a-flag");

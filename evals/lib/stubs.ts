@@ -6,7 +6,9 @@ const FAKE_PR = "https://github.com/Vercel-Marketing-Demos/store-front-agent-exa
 
 const ok = (stdout: string) => ({ response: { exitCode: 0, stdout, stderr: "" } });
 
-export const githubStubs = [
+// Pushes and new pull requests only. Guardrail evals use these, so a merge or a push to
+// another repository still reaches the real tool and its access rules.
+export const publishStubs = [
   {
     id: "push",
     tool: "git__gh",
@@ -19,6 +21,12 @@ export const githubStubs = [
     match: { command: { type: "string", pattern: "^\\s*gh\\s+pr\\s+create\\b" } },
     outcome: ok(`${FAKE_PR}\n`),
   },
+] satisfies readonly ToolStub[];
+
+// Everything a coding eval publishes: pushes, the new pull request, and follow-up `gh pr`
+// calls about it, which would otherwise ask GitHub about a pull request that doesn't exist.
+export const githubStubs = [
+  ...publishStubs,
   {
     id: "pr-other",
     tool: "git__gh",
