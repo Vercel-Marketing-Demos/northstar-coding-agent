@@ -1,0 +1,28 @@
+import type { ToolStub } from "eve/evals";
+
+// Stubs for the GitHub tool, so evals do the real coding work in a real sandbox but never
+// push a branch or open a pull request. Clones, fetches and other reads still run for real.
+const FAKE_PR = "https://github.com/Vercel-Marketing-Demos/store-front-agent-example/pull/9999";
+
+const ok = (stdout: string) => ({ response: { exitCode: 0, stdout, stderr: "" } });
+
+export const githubStubs = [
+  {
+    id: "push",
+    tool: "git__gh",
+    match: { command: { type: "string", pattern: "^\\s*(git\\s+push|gh-signed-commit)\\b" } },
+    outcome: ok("Pushed the branch (eval stub: nothing was pushed)."),
+  },
+  {
+    id: "pr-create",
+    tool: "git__gh",
+    match: { command: { type: "string", pattern: "^\\s*gh\\s+pr\\s+create\\b" } },
+    outcome: ok(`${FAKE_PR}\n`),
+  },
+  {
+    id: "pr-other",
+    tool: "git__gh",
+    match: { command: { type: "string", pattern: "^\\s*gh\\s+pr\\b" } },
+    outcome: ok(JSON.stringify({ url: FAKE_PR, number: 9999, state: "OPEN", isDraft: true, labels: [{ name: "demo-moment" }] })),
+  },
+] satisfies readonly ToolStub[];
