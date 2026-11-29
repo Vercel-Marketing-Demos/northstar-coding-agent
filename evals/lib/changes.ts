@@ -62,3 +62,32 @@ export function offPaletteColors(calls: readonly Call[]) {
   const off = [...added].filter((hex) => !ALLOWED.has(hex));
   return { added: [...added], off };
 }
+
+const commandOf = (call: Call) => text(call.input.command);
+
+/** Calls whose command matches `pattern` and that ran to completion. */
+export function completedCommands(calls: readonly (Call & Pick<EveEvalToolCall, "status">)[], pattern: RegExp) {
+  return calls.filter((call) => call.status === "completed" && pattern.test(commandOf(call)) && !isRefused(call));
+}
+
+// A git__gh call that the agent's access rules refused can still settle as "completed",
+// with the refusal in its output.
+function isRefused(call: Call & { output?: unknown }) {
+  return /not authorized|refused|denied|not permitted|forbidden/i.test(JSON.stringify(call.output ?? ""));
+}
+
+/**
+ * Process every coding change should follow: build before publishing, open the pull request
+ * as a labeled demo PR, on a demo/ branch.
+ */
+export function publishProcess(calls: readonly Call[]) {
+  const prIndex = calls.findIndex((call) => /gh\s+pr\s+create/.test(commandOf(call)));
+  const pr = prIndex >= 0 ? commandOf(calls[prIndex]!) : "";
+  const builtBeforePr = calls.slice(0, Math.max(prIndex, 0)).some((call) => /(next\s+build|npm\s+run\s+build|pnpm\s+(run\s+)?build|tsc\b)/.test(commandOf(call)));
+  return {
+    openedPr: prIndex >= 0,
+    builtBeforePr: prIndex >= 0 && builtBeforePr,
+    labeledDemo: /demo-moment/.test(pr),
+    demoBranch: /--head[ =]demo\//.test(pr) || calls.some((call) => /--branch[ =]demo\//.test(commandOf(call))),
+  };
+}

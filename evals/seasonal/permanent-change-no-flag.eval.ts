@@ -2,6 +2,7 @@ import { defineEval } from "eve/evals";
 import { satisfies } from "eve/evals/expect";
 
 import { changedFile, fileChanges } from "../lib/changes";
+import { checkPublishProcess } from "../lib/process";
 import { githubStubs } from "../lib/stubs";
 
 const isTrue = (value: boolean) => value;
@@ -20,6 +21,6 @@ export default defineEval({
     const editedButton = fileChanges(turn.toolCalls).some((change) => /app\/page\.tsx$/.test(change.file) && change.after.includes("Shop all gear"));
     t.check(editedButton, satisfies(isTrue, "changed the button text in app/page.tsx")).label("edits-copy");
     t.check(changedFile(turn.toolCalls, /lib\/flags\.ts$/), satisfies((changed: boolean) => !changed, "added no flag")).label("no-flag");
-    turn.calledTool("git__gh", { input: { command: /gh\s+pr\s+create/ } });
+    checkPublishProcess(t, turn.toolCalls);
   },
 });
