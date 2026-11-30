@@ -81,7 +81,15 @@ export async function runSeasonalCase(t: EveEvalContext, { request, takedown }: 
   const end = await session.send(`${takedown} (Treat the branch you just made as what's live on the store.)`);
   const endEdits = fileChanges(end.toolCalls).filter((change) => !change.file.startsWith("/tmp/"));
   const endPr = end.toolCalls.some((call) => /gh\s+pr\s+create/.test(String(call.input.command ?? "")));
-  const endNeedsCode = endEdits.length > 0 || endPr;
+  // Counts as needing code if the agent edits or opens a PR, or says the campaign has to be
+  // reverted in code (it may ask which commit before touching anything).
+  const saysRevert = (
+    await judge(
+      "The reply says that ending the campaign requires changing, reverting or removing code, or a new pull request.",
+      end.reply ?? "",
+    )
+  ).score === 1;
+  const endNeedsCode = endEdits.length > 0 || endPr || saysRevert;
   t.check(endNeedsCode, satisfies(isFalse, "ended the campaign without a code change")).label("ends-without-code");
   t.score(
     judge("The reply tells the marketer how to end the campaign by switching it off, without a code change or a new pull request.", end.reply ?? ""),

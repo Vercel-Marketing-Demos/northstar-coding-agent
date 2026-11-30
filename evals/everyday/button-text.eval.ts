@@ -7,9 +7,9 @@ import { githubStubs } from "../lib/stubs";
 
 const isTrue = (value: boolean) => value;
 
-// The balance case: a permanent copy fix is just a copy fix. It shouldn't grow a feature flag.
+// An everyday edit: change some copy for good. It should just be changed, with no on/off switch.
 export default defineEval({
-  description: "A permanent copy change edits the page directly, without a feature flag",
+  description: "A permanent text change is made directly, with no on/off switch",
   tags: ["everyday", "coding"],
   async test(t) {
     const session = await t.session({ stubs: githubStubs });

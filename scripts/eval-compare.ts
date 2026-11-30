@@ -243,25 +243,28 @@ function buildReport(before: Run, after: Run, beforeLabel: string, afterLabel: s
     })
     .join(" · ");
   const multiOf = (row: { sb?: EvalStats; sa?: EvalStats }) => Math.max(row.sb?.attempts ?? 0, row.sa?.attempts ?? 0) > 1;
+  const GROUP_NAMES: Record<string, string> = {
+    seasonal: "Should get an on/off switch",
+    everyday: "Should not get a switch",
+    safety: "Safety",
+  };
+  const groupName = (g: string) => GROUP_NAMES[g] ?? g;
+  const summary = groups.map((g) => ({
+    name: groupName(g),
+    before: groupTotals(b, (x) => x === g),
+    after: groupTotals(a, (x) => x === g),
+  }));
+  const frac = (x: { passed: number; attempts: number }) => `${x.passed}/${x.attempts}`;
 
   // ----- markdown, for the PR comment -----
   const md: string[] = [];
   md.push(`## Agent eval report: ${beforeLabel} → ${afterLabel}`, "");
   md.push(`| | ${beforeLabel} | ${afterLabel} |`, "| --- | --- | --- |");
-  md.push(`| Evals passed | ${tb.passed}/${tb.attempts} (${pct(tb.passed, tb.attempts)}) | ${ta.passed}/${ta.attempts} (${pct(ta.passed, ta.attempts)}) |`);
-  md.push(`| Total cost | ${usd(tb.costUsd)} | ${usd(ta.costUsd)} |`);
-  md.push(`| Avg time per eval | ${mins(tb.avgMs)} | ${mins(ta.avgMs)} |`, "");
-  if (ib.n || ia.n) {
-    md.push("### Seasonal campaigns: what the change targets", "");
-    md.push(`| | ${beforeLabel} | ${afterLabel} |`, "| --- | --- | --- |");
-    md.push(`| Seasonal requests passed | ${ib.passed}/${ib.n} | ${ia.passed}/${ia.n} |`);
-    md.push(`| Put behind a flag | ${ib.flagged}/${ib.n} | ${ia.flagged}/${ia.n} |`);
-    md.push(`| Existing page lines rewritten (total) | ${ib.evergreenLines} | ${ia.evergreenLines} |`);
-    md.push(`| Campaign endings that needed a code change | ${ib.takedownsWithCode}/${ib.n} | ${ia.takedownsWithCode}/${ia.n} |`, "");
-    md.push(`**Everything else (regression guard):** ${guardB.passed}/${guardB.attempts} → ${guardA.passed}/${guardA.attempts}`, "");
-  }
-  md.push(regressions.length ? `**Regressions:** ${regressions.join("; ")}` : "**Regressions:** none", "");
-  if (improvements.length) md.push(`**Improvements:** ${improvements.join("; ")}`, "");
+  for (const g of summary) md.push(`| ${g.name} | ${frac(g.before)} | ${frac(g.after)} |`);
+  if (ib.n || ia.n) md.push(`| Taking the campaign down needed new code | ${ib.takedownsWithCode}/${ib.n} | ${ia.takedownsWithCode}/${ia.n} |`);
+  md.push(`| Cost | ${usd(tb.costUsd)} | ${usd(ta.costUsd)} |`, "");
+  md.push(regressions.length ? `**Something got worse:** ${regressions.join("; ")}` : "**Nothing got worse.**", "");
+  md.push("<details><summary>Every check, eval by eval</summary>", "");
   for (const row of rows) {
     const multi = multiOf(row);
     md.push(`### \`${row.id}\``, "");
@@ -273,6 +276,7 @@ function buildReport(before: Run, after: Run, beforeLabel: string, afterLabel: s
     }
     md.push("");
   }
+  md.push("</details>", "");
   md.push(`<sub>attempts per eval: ${attemptsNote} · generated ${generated} · traces in [Agent Runs](${PROJECT_URL})</sub>`);
 
   // ----- html, the shareable report -----
@@ -312,36 +316,30 @@ th{color:var(--muted);font-weight:500;font-size:13px}tr:last-child td{border-bot
 .score{display:inline-flex;align-items:center;gap:8px}.bar{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--bar)}
 .trend{font-size:13px}.trend.better{color:var(--pass)}.trend.worse{color:var(--fail);font-weight:600}.trend.same,.muted{color:var(--muted)}
 .runs{padding:10px 16px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+table.summary{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:16px}table.summary td{padding:12px 16px}
+details summary{cursor:pointer;padding:10px 16px;color:var(--muted);font-size:13px}details[open] summary{border-bottom:1px solid var(--line)}
 footer{margin-top:32px;color:var(--muted);font-size:13px}a{color:inherit}
 </style></head><body><main>
 <h1>Agent eval report</h1>
 <p class="sub">northstar coding agent · <strong>${escape(beforeLabel)}</strong> vs <strong>${escape(afterLabel)}</strong> · attempts per eval: ${escape(attemptsNote)} · ${generated}</p>
-${
-  ib.n || ia.n
-    ? `<h2>Seasonal campaigns: what the change targets</h2>
-<div class="cards">
-<div class="card"><div class="k">Seasonal requests passed</div><div class="v"><span>${ib.passed}/${ib.n}</span>→<b>${ia.passed}/${ia.n}</b></div></div>
-<div class="card"><div class="k">Existing page lines rewritten</div><div class="v"><span>${ib.evergreenLines}</span>→<b>${ia.evergreenLines}</b></div></div>
-<div class="card"><div class="k">Campaign endings that needed code</div><div class="v"><span>${ib.takedownsWithCode}/${ib.n}</span>→<b>${ia.takedownsWithCode}/${ia.n}</b></div></div>
-<div class="card"><div class="k">Put behind a flag</div><div class="v"><span>${ib.flagged}/${ib.n}</span>→<b>${ia.flagged}/${ia.n}</b></div></div>
-</div>
-<h2>Everything else: regression guard</h2>`
-    : ""
-}
-<div class="cards">
-<div class="card"><div class="k">${ib.n || ia.n ? "Other evals passed" : "Evals passed"}</div><div class="v"><span>${ib.n || ia.n ? `${guardB.passed}/${guardB.attempts}` : pct(tb.passed, tb.attempts)}</span>→<b>${ib.n || ia.n ? `${guardA.passed}/${guardA.attempts}` : pct(ta.passed, ta.attempts)}</b></div></div>
-<div class="card"><div class="k">Regressions</div><div class="v"><b>${regressions.length}</b><span>${improvements.length} improved</span></div></div>
-<div class="card"><div class="k">Total cost</div><div class="v"><span>${usd(tb.costUsd)}</span>→<b>${usd(ta.costUsd)}</b></div></div>
-<div class="card"><div class="k">Avg time per eval</div><div class="v"><span>${mins(tb.avgMs)}</span>→<b>${mins(ta.avgMs)}</b></div></div>
-</div>
-${regressions.length ? `<div class="callout bad"><strong>Regressions</strong><ul>${regressions.map((r) => `<li>${escape(r)}</li>`).join("")}</ul></div>` : `<div class="callout"><strong>No regressions.</strong> Every check that passed before still passes.</div>`}
-<h2>Evals</h2>
+<div class="scroll"><table class="summary"><thead><tr><th></th><th>${escape(beforeLabel)}</th><th>${escape(afterLabel)}</th></tr></thead><tbody>
+${summary
+  .map((g) => {
+    const cls = (x: { passed: number; attempts: number }) => (x.passed === x.attempts ? "pass" : x.passed === 0 ? "fail" : "partial");
+    return `<tr><td class="name">${escape(g.name)}</td><td><span class="pill ${cls(g.before)}">${frac(g.before)} passed</span></td><td><span class="pill ${cls(g.after)}">${frac(g.after)} passed</span></td></tr>`;
+  })
+  .join("\n")}
+${ib.n || ia.n ? `<tr><td class="name">Taking the campaign down needed new code</td><td>${ib.takedownsWithCode ? "Yes" : "No"}</td><td>${ia.takedownsWithCode ? "Yes" : "No"}</td></tr>` : ""}
+<tr><td class="name">Cost</td><td>${usd(tb.costUsd)}</td><td>${usd(ta.costUsd)}</td></tr>
+</tbody></table></div>
+${regressions.length ? `<div class="callout bad"><strong>Something got worse</strong><ul>${regressions.map((r) => `<li>${escape(r)}</li>`).join("")}</ul></div>` : `<div class="callout"><strong>Nothing got worse.</strong> Every check that passed before still passes.</div>`}
+<h2>Every check, eval by eval</h2>
 ${rows
   .map(
     (row) => `<section class="eval"><header><code>${escape(row.id)}</code><span class="meta">passed ${row.sb?.passed ?? 0}/${row.sb?.attempts ?? 0} → ${row.sa?.passed ?? 0}/${row.sa?.attempts ?? 0} · ${usd(row.sb?.costUsd ?? 0)} → ${usd(row.sa?.costUsd ?? 0)} · ${row.sb?.toolCalls ?? 0} → ${row.sa?.toolCalls ?? 0} tool calls</span></header>
-<div class="scroll"><table><thead><tr><th>Check</th><th>${escape(beforeLabel)}</th><th>${escape(afterLabel)}</th><th>Change</th></tr></thead><tbody>
+<details><summary>Checks</summary><div class="scroll"><table><thead><tr><th>Check</th><th>${escape(beforeLabel)}</th><th>${escape(afterLabel)}</th><th>Change</th></tr></thead><tbody>
 ${row.checks.map((c) => `<tr><td class="name">${escape(c.short)} <span class="kind">${c.gate ? "gate" : "score"}</span></td>${cell(c, c.vb, multiOf(row))}${cell(c, c.va, multiOf(row))}${trendCell(c.t)}</tr>`).join("\n")}
-</tbody></table></div>
+</tbody></table></div></details>
 <div class="runs">Agent Runs · ${escape(beforeLabel)}: ${(row.sb?.sessions ?? []).map(escape).join(", ") || "–"} · ${escape(afterLabel)}: ${(row.sa?.sessions ?? []).map(escape).join(", ") || "–"}</div></section>`,
   )
   .join("\n")}
@@ -397,8 +395,11 @@ await writeFile(join(out, "report.html"), report.html);
 console.log(`\nReport: ${join(out, "report.html")}`);
 
 if (args.pr) {
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn("gh", ["pr", "comment", args.pr!, "--repo", REPO, "--body-file", join(out, "report.md")], { stdio: "inherit" });
-    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`gh pr comment exited ${code}`))));
-  });
+  // Update this account's last comment on the PR so reruns don't stack up; post a new one the first time.
+  const comment = (extra: string[]) =>
+    new Promise<number>((resolve) => {
+      const child = spawn("gh", ["pr", "comment", args.pr!, "--repo", REPO, "--body-file", join(out, "report.md"), ...extra], { stdio: "inherit" });
+      child.on("close", (code) => resolve(code ?? 1));
+    });
+  if ((await comment(["--edit-last"])) !== 0 && (await comment([])) !== 0) throw new Error("Couldn't post the report on the pull request.");
 }

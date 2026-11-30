@@ -13,7 +13,7 @@ export function fileOf(call: Call): string {
 }
 
 // A shell command that writes files: sed -i, perl -pi, tee, a redirect, or a script that writes.
-const WRITES = /(sed\s+-i|perl\s+-pi|\btee\b|>\s*[\w./-]+\.\w+|\.write\(|writeFileSync|open\([^)]*['"]w)/;
+const WRITES = /(sed\s+-i|perl\s+-pi|\btee\b|>\s*[\w./-]+\.\w+|\.write\(|writeFileSync|open\([^)]*['"]w|git\s+restore\b|git\s+checkout\s+(\S+\s+)?--\s|\brm\s+(-\w+\s+)?[\w./-]+\.\w+)/;
 const PATHS = /[\w./-]+\.(?:tsx?|jsx?|mjs|css|json|md|svg)\b/g;
 
 interface FileChange {
