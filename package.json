@@ -14,7 +14,8 @@
     "start": "eve start",
     "typecheck": "tsc",
     "brand:sync": "node --env-file=.env.local scripts/sync-brand-drive.ts",
-    "eval:compare": "node --env-file-if-exists=.env.local scripts/eval-compare.ts"
+    "eval:compare": "node --env-file-if-exists=.env.local scripts/eval-compare.ts",
+    "eval:pr": "node --env-file-if-exists=.env.local scripts/eval-pr.ts"
   },
   "dependencies": {
     "@vercel/connect": "^2.9.3",
