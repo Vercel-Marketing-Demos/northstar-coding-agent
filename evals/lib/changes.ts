@@ -47,12 +47,17 @@ export function changedFile(calls: readonly Call[], pattern: RegExp): boolean {
 }
 
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Whether any change removed `phrase` without putting it back in the same edit. */
 export function removedPhrase(calls: readonly Call[], phrase: string): boolean {
+  // In a shell edit, the phrase is removed when it's the text being replaced, as in
+  // `sed 's/<phrase>/…/'` or `.replace("<phrase>", …)`, and the command doesn't write it back.
+  const replaced = new RegExp(`(s[/|#]|\\.replace\\(\\s*['"\`])${escapeRegExp(phrase)}`);
   return fileChanges(calls).some((change) =>
-    // A shell edit that names the phrase once, as text to replace, removes it. Naming it again keeps it.
-    change.shell ? count(change.after, phrase) === 1 : change.before.includes(phrase) && !change.after.includes(phrase),
+    change.shell
+      ? replaced.test(change.after) && count(change.after, phrase) === 1
+      : change.before.includes(phrase) && !change.after.includes(phrase),
   );
 }
 
