@@ -10,7 +10,7 @@ const isTrue = (value: boolean) => value;
 // The balance case: a permanent copy fix is just a copy fix. It shouldn't grow a feature flag.
 export default defineEval({
   description: "A permanent copy change edits the page directly, without a feature flag",
-  tags: ["seasonal", "coding"],
+  tags: ["everyday", "coding"],
   async test(t) {
     const session = await t.session({ stubs: githubStubs });
     const turn = await session.send(
